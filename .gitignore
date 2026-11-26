@@ -1,0 +1,38 @@
+# Local secrets and runtime state
+.env
+.env.*
+!.env.example
+
+# Isolated Python environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Scratchpad ephemeral artifacts
+.scratchpad/snapshots/
+.scratchpad/stubs/
+.scratchpad/l1_stream.tmp
+
+# Local data directory and binary CAD/slicer/scan/DB artifacts
+data/
+*.step
+*.stp
+*.3mf
+*.stl
+*.gcode
+*.bgcode
+*.blend
+*.blend1
+*.obj
+*.ply
+*.e57
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bin
+*.uf2
