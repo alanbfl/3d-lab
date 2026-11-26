@@ -77,6 +77,16 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Step A Live Neptune 4 Pro Baseline Audit and Hygiene Tests End-State Audit (Nov 25 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-558 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/firmware/neptune4pro/baseline_audit.md (104 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_n4p_baseline_audit.py (124 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across both files (0 non-ASCII, 0 CR, under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 305 passed, 1 skipped in 3.75s (SC-01..SC-04 PASS; live read-only lab3d.py audit --record, backup SAVED + NO_OP_IDENTICAL dedup, and lint-cfg executed without printer mutation; raw 821-line backup kept strictly in gitignored data/backups/neptune4pro/).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->
