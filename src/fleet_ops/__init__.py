@@ -1,4 +1,4 @@
-"""Fleet operations: config, state machine, G-code gate, Moonraker adapter, HAOS bridge."""
+"""Fleet operations: config, state machine, G-code gate, Moonraker adapter, HAOS bridge, ledger."""
 
 from .config import (
     ConfigError,
@@ -20,6 +20,7 @@ from .gcode_gate import (
     validate_gcode_for_upload,
     versioned_filename,
 )
+from .ledger import CALIBRATION_KINDS, Lab3dLedger, LedgerError
 from .haos_bridge import HaosBridge, HaosBridgeError, PowerOffOutcome, PowerOffReport
 from .moonraker_adapter import (
     AdapterError,
@@ -49,6 +50,7 @@ from .state_machine import (
 
 __all__ = [
     "BED_SAFE_MAX_C",
+    "CALIBRATION_KINDS",
     "CENTAURI_CARBON_BOUNDS",
     "DEFAULT_BED_CLEAR_TTL_S",
     "HOTEND_SAFE_MAX_C",
@@ -68,6 +70,8 @@ __all__ = [
     "HaosBridge",
     "HaosBridgeError",
     "Lab3dConfig",
+    "Lab3dLedger",
+    "LedgerError",
     "MoonrakerAdapter",
     "PowerOffOutcome",
     "PowerOffReport",

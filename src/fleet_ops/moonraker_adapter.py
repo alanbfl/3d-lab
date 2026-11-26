@@ -41,6 +41,10 @@ BACKOFF_BASE_S = 0.5
 PROXY_STATUSES = (502, 503, 504)
 DEFAULT_UNREACHABLE_TIMEOUT_S = 120.0
 DEFAULT_UNREACHABLE_POLL_S = 2.0
+DEFAULT_KLIPPY_READY_TIMEOUT_S = 60.0
+DEFAULT_KLIPPY_POLL_S = 1.0
+DEFAULT_KLIPPY_SETTLE_S = 5.0
+KLIPPY_FAILED_STATES = ("error", "shutdown")
 _HEADER_RE = re.compile(r"(?i)\b(authorization|x-api-key)(\s*[:=]\s*)(?:bearer\s+)?[^\s,;'\"]+")
 _BEARER_RE = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+")
 _QUERY_RE = re.compile(r"(?i)\b(access_token|token|api_key|apikey)=[^&\s'\"]+")
@@ -70,8 +74,10 @@ class AdapterErrorKind(StrEnum):
 class AdapterError(Exception):
     """Adapter failure with a classified kind. The message is always sanitized."""
 
-    def __init__(self, kind: AdapterErrorKind, message: Any, secrets: tuple[str, ...] = ()) -> None:
+    def __init__(self, kind: AdapterErrorKind, message: Any, secrets: tuple[str, ...] = (),
+                 status_code: int | None = None) -> None:
         self.kind = kind
+        self.status_code = status_code
         super().__init__(f"{kind.value}: {sanitize_text(message, secrets)}")
 
 
@@ -138,6 +144,10 @@ class MoonrakerAdapter:
     def printer_id(self) -> str:
         return self.capabilities.printer_id
 
+    def now(self) -> float:
+        """Current reading of the injected monotonic clock."""
+        return self._clock()
+
     def _client(self) -> httpx.Client:
         return httpx.Client(base_url=self._base, timeout=httpx.Timeout(self._timeout),
                             transport=self._transport)
@@ -159,7 +169,8 @@ class MoonrakerAdapter:
                 if response.status_code not in PROXY_STATUSES:
                     if response.status_code >= 400:
                         raise AdapterError(_status_kind(response.status_code),
-                                           f"GET {path} failed: HTTP {response.status_code}")
+                                           f"GET {path} failed: HTTP {response.status_code}",
+                                           status_code=response.status_code)
                     return response
                 last_kind, last = AdapterErrorKind.PROXY_DOWN, f"HTTP {response.status_code}"
             if attempt < MAX_GET_RETRIES:
@@ -173,7 +184,8 @@ class MoonrakerAdapter:
         except httpx.TransportError as exc:
             raise AdapterError(_transport_kind(exc), f"POST {path} failed: {type(exc).__name__}: {exc}") from None
         if response.status_code >= 400:
-            raise AdapterError(_status_kind(response.status_code), f"POST {path} failed: HTTP {response.status_code}")
+            raise AdapterError(_status_kind(response.status_code), f"POST {path} failed: HTTP {response.status_code}",
+                               status_code=response.status_code)
         return response
 
     @staticmethod
@@ -296,4 +308,71 @@ class MoonrakerAdapter:
                 return True
             if self._clock() >= deadline:
                 return False
+            self._sleep(poll_s)
+
+    def _klippy_status(self) -> tuple[bool, str]:
+        try:
+            response = self._get_once("/server/info")
+        except httpx.TransportError:
+            return False, "unreachable"
+        if response.status_code >= 400:
+            return False, f"http_{response.status_code}"
+        try:
+            info = response.json()["result"]
+            return bool(info.get("klippy_connected", False)), str(info.get("klippy_state", "")).lower()
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return False, "invalid_response"
+
+    def upload_config_file(self, filename: str, data: bytes) -> str:
+        """Single POST (zero retries) to the config root; returns the uploaded SHA-256 hex digest."""
+        if not self.capabilities.supports_config_deploy:
+            raise AdapterError(AdapterErrorKind.GUARD_DENIED, "config deploy unsupported")
+        if not _CONFIG_NAME.match(filename) or ".." in filename:
+            raise AdapterError(AdapterErrorKind.GUARD_DENIED, "unsafe config filename")
+        self._post("/server/files/upload",
+                   files={"file": (filename, data, "application/octet-stream")},
+                   data={"root": "config"})
+        return hashlib.sha256(data).hexdigest()
+
+    def firmware_restart(self, dry_run: bool = True) -> Decision:
+        """FIRMWARE_RESTART behind the fresh DEPLOY_CONFIG guard; dry_run sends nothing."""
+        event = PrinterEvent.DEPLOY_CONFIG
+        if not self.capabilities.supports_config_deploy:
+            return Decision(DecisionOutcome.UNSUPPORTED_CAPABILITY, event, PrinterState.UNKNOWN_TELEMETRY,
+                            "firmware restart unsupported")
+        try:
+            telemetry = self.get_telemetry()
+        except AdapterError:
+            telemetry = TelemetrySnapshot.unreachable(self.printer_id, self._clock())
+        decision = evaluate_transition(self.capabilities, telemetry, event, self._clock())
+        if not decision.allowed:
+            return Decision(DecisionOutcome.DENY, event, decision.state,
+                            f"firmware restart denied: {decision.reason}")
+        if dry_run:
+            return Decision(DecisionOutcome.NO_OP, event, decision.state, "dry_run: firmware restart not sent")
+        self._post("/printer/firmware_restart")
+        return Decision(DecisionOutcome.ALLOW, event, decision.state, "firmware restart sent")
+
+    def wait_until_klippy_ready(self, timeout_s: float = DEFAULT_KLIPPY_READY_TIMEOUT_S,
+                                poll_s: float = DEFAULT_KLIPPY_POLL_S,
+                                settle_s: float = DEFAULT_KLIPPY_SETTLE_S) -> tuple[bool, str]:
+        """Poll read-only /server/info until klippy is ready.
+
+        error or shutdown is final once a non-failed state was observed or the
+        settle window passed; before that it may be the pre-restart state.
+        """
+        start = self._clock()
+        deadline, settle_until = start + timeout_s, start + settle_s
+        transitioned = False
+        while True:
+            connected, state = self._klippy_status()
+            if connected and state == "ready":
+                return True, "ready"
+            if state in KLIPPY_FAILED_STATES:
+                if transitioned or self._clock() >= settle_until:
+                    return False, state
+            else:
+                transitioned = True
+            if self._clock() >= deadline:
+                return False, "timeout"
             self._sleep(poll_s)

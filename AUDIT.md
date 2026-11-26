@@ -60,6 +60,23 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Phase 1 Wave 1B (firmware_ops, SQLite WAL Ledger, Moonraker Deploy Extensions, lab3d CLI, and Live N4P Read-Only Probe) End-State Audit (Nov 25 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-454 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/fleet_ops/moonraker_adapter.py (378 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/ledger.py (271 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/__init__.py (96 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/firmware_ops/__init__.py (57 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/firmware_ops/klipper_linter.py (316 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/firmware_ops/backup_deploy.py (360 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/scripts/lab3d.py (306 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_firmware_ops.py (471 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_lab3d_cli.py (302 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across all 9 files (0 non-ASCII, 0 CR, all under 500 lines, 0 escape hatches).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -v -> 288 passed, 1 skipped in 3.69s (SC-01..SC-04 PASS, 0 live calls in default run); opt-in live read-only probe LAB3D_RUN_LIVE_TESTS=1 test_live_n4p_readonly_baseline_probe -> 1 passed in 0.73s (real N4P telemetry + printer.cfg pull + static lint without printer mutation); hive_os_reconciler.py reconcile C:/The_Hive/3d --no-heal --json -> exit 0 HEALTHY; hive_doctor.py --json -> exit 0 PASS score 1.0 (6 subprojects, 0 findings).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->
