@@ -44,6 +44,22 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Phase 1 Wave 1A (fleet_ops Core Layer and Unit Test Suites) End-State Audit (Nov 25 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-395 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/fleet_ops/__init__.py (92 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/config.py (229 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/state_machine.py (343 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/gcode_gate.py (246 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/moonraker_adapter.py (299 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/haos_bridge.py (260 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_fleet_state_and_gcode.py (447 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_moonraker_and_haos.py (491 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across all 8 files (0 non-ASCII, 0 CR, all under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -v -> 181 passed, 0 failed in 2.15s (SC-01..SC-08 PASS, 0 live network calls, 0 HAOS writes); hive_doctor.py --json -> exit 0 PASS score 1.0 (6 subprojects checked, 0 findings).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->
