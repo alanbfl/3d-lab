@@ -268,7 +268,7 @@ def lint_config_text(text: str, path: str = "printer.cfg", profile: str = PROFIL
         if _EXTRUDER_RE.match(section.kind) and section.name == section.kind:
             _check_heater(path, section, EXTRUDER_MIN_TEMP_RANGE_C, EXTRUDER_MAX_TEMP_WARN_C,
                           EXTRUDER_MAX_TEMP_LIMIT_C, complete, out)
-        elif section.name == "heater_bed":
+        elif section.name == "heater_bed" or section.kind == "heater_generic":
             _check_heater(path, section, BED_MIN_TEMP_RANGE_C, BED_MAX_TEMP_WARN_C, BED_MAX_TEMP_LIMIT_C,
                           complete, out)
         elif section.kind in TMC_DRIVERS:

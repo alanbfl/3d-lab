@@ -118,6 +118,17 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Live N4P Surgical printer.cfg Patch and heater_generic Linter Extension End-State Audit (Nov 26 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-959 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/firmware_ops/klipper_linter.py (316 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_firmware_ops.py (491 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/firmware/neptune4pro/baseline_audit.md (118 lines, pure ASCII, no AST).
+  - ast_checker: score 1.0000, verdict PASS across all 3 files (0 non-ASCII, 0 CR, all under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 408 passed, 1 skipped, 0 failed in 6.42s (SC-01..SC-04 PASS); live MCP lab3d_status confirmed klippy_state ready and IDLE_UNVERIFIED_BED (hotend 30.85 C, bed 38.43 C, targets 0.0 C); live MCP lab3d_lint_config confirmed error_count 0, warn_count 1 (stepper_y 1.2 A, confirmed factory spec for 1.2A hardware revision), sha256 75ca33c31b3204b857aaa0b1aa7f508f64b06c7f2a455ee4f51be3c6a0a44b55, SAVE_CONFIG bed_mesh 11 preserved byte-identical, pre-patch and post-patch backups saved in gitignored data/backups/neptune4pro/.
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->

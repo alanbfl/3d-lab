@@ -209,6 +209,10 @@ def test_sc01_valid_config_lints_clean() -> None:
     ("[heater_bed]\nmin_temp: 45\nmax_temp: 100\n", "THERMAL_MIN_TEMP_RANGE"),
     ("[heater_bed]\nmin_temp: 5\nmax_temp: 131\n", "THERMAL_MAX_TEMP_LIMIT"),
     ("[heater_bed]\nmin_temp: 20\nmax_temp: 10\n", "THERMAL_RANGE_INVERTED"),
+    ("[heater_generic heater_bed1]\nmin_temp: 0\nmax_temp: 120\n", "THERMAL_MIN_TEMP_RANGE"),
+    ("[heater_generic heater_bed1]\nmin_temp: 5\nmax_temp: 131\n", "THERMAL_MAX_TEMP_LIMIT"),
+    ("[heater_generic heater_bed1]\nmax_temp: 120\n", "THERMAL_LIMIT_MISSING"),
+    ("[heater_generic heater_bed1]\nmin_temp: 20\nmax_temp: 10\n", "THERMAL_RANGE_INVERTED"),
     ("[tmc2208 stepper_x]\nrun_current: 1.6\n", "TMC_RUN_CURRENT_RANGE"),
     ("[tmc2209 stepper_x]\nrun_current: 0\n", "TMC_RUN_CURRENT_RANGE"),
     ("[tmc2225 stepper_y]\nrun_current: 0.6\nhold_current: 0.8\n", "TMC_HOLD_EXCEEDS_RUN"),
@@ -219,6 +223,22 @@ def test_sc01_valid_config_lints_clean() -> None:
 def test_sc03_linter_rejects_unsafe_config(snippet: str, code: str) -> None:
     report = lint_config_text(snippet, "printer.cfg")
     assert not report.ok and code in report.codes()
+    assert all(POSIX_RE.match(line) for line in report.format_lines())
+
+
+def test_sc01_heater_generic_valid_passes_clean() -> None:
+    report = lint_config_text("[heater_generic heater_bed1]\nmin_temp: 5\nmax_temp: 120\n", "printer.cfg")
+    assert report.ok and report.findings == ()
+
+
+def test_sc02_heater_generic_partial_managed_has_no_missing_limit() -> None:
+    report = lint_config_text("[heater_generic heater_bed1]\ncontrol: pid\n", "managed_x.cfg")
+    assert report.ok and "THERMAL_LIMIT_MISSING" not in report.codes()
+
+
+def test_sc04_heater_generic_errors_are_posix_formatted() -> None:
+    report = lint_config_text("[heater_generic heater_bed1]\nmin_temp: 0\nmax_temp: 131\n", "printer.cfg")
+    assert {"THERMAL_MIN_TEMP_RANGE", "THERMAL_MAX_TEMP_LIMIT"} <= set(report.codes())
     assert all(POSIX_RE.match(line) for line in report.format_lines())
 
 

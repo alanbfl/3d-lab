@@ -1,41 +1,55 @@
 # Neptune 4 Pro Baseline Audit
 
-Read-only capture. All values come from live lab3d.py output and the
-downloaded printer.cfg backup. No mutating command was issued.
+Post-patch verified state. Values come from live lab3d.py output and the
+downloaded printer.cfg backups. A guarded surgical patch (four approved
+edits) was uploaded, klippy restarted to ready, and the result verified.
+Prior pre-patch reference SHA-256 is kept below.
 
 ## Capture Metadata
 
-- Date: 2026-11-26 (UTC, backup stamp 20261126T012649Z)
+- Date: 2026-11-26 (UTC, post-patch backup stamp 20261126T062315Z)
 - printer_id: neptune4pro
-- audit_id: 1
+- audit_id: 2 (post-patch; pre-patch baseline was audit_id 1)
 - state: IDLE_UNVERIFIED_BED
 - raw_state: standby
 - klippy_state: ready
-- Hotend: 25.92 C (target 0.0 C)
-- Bed: 25.52 C (target 0.0 C)
+- Hotend: 30.99 C (target 0.0 C)
+- Bed: 39.27 C (target 0.0 C)
 - Fault flags: config_error_shutdown false, thermal_or_hw_fault false,
   active_file_writes false, homing_or_calibrating false
-- printer.cfg line count: 821
-- SHA-256: f1cee476d3563b92b8c6d49789362332ca258abf6cf83e8b2b67b88cafa14f3a
-- Backup 1: outcome SAVED
-- Backup 2 (immediate repeat): outcome NO_OP_IDENTICAL, same SHA-256, no
-  duplicate file created (one .bak file on disk)
+- printer.cfg line count: 819 (pre-patch 821)
+- Pre-patch reference SHA-256: f1cee476d3563b92b8c6d49789362332ca258abf6cf83e8b2b67b88cafa14f3a
+- Post-patch SHA-256: 75ca33c31b3204b857aaa0b1aa7f508f64b06c7f2a455ee4f51be3c6a0a44b55
+- Remote SHA-256 after restart equals the patched SHA-256; no rollback needed.
+- Post-patch backup 1: outcome SAVED
+- Post-patch backup 2 (immediate repeat): outcome NO_OP_IDENTICAL, same
+  SHA-256, no duplicate file created (two .bak files on disk: pre-patch and
+  post-patch)
 - Backup location (gitignored): data/backups/neptune4pro/printer.cfg.<stamp>.<sha12>.bak
 
 ## Static Linter Verdict
 
 - Profile: neptune4pro_stock
-- Outcome: LINT_ERROR
-- error_count: 2
+- Outcome: OK
+- error_count: 0
 - warn_count: 1
 
 Findings (POSIX format, file shown by basename of the backup):
 
 ```
-printer.cfg.bak:117:1: [ERROR] THERMAL_MIN_TEMP_RANGE: [extruder] min_temp 0 outside 1..40 C
-printer.cfg.bak:152:1: [ERROR] THERMAL_MIN_TEMP_RANGE: [heater_bed] min_temp 0 outside 1..40 C
-printer.cfg.bak:538:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_current 1.2 A above stock N4P 1 A
+printer.cfg.bak:536:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_current 1.2 A above stock N4P 1 A
 ```
+
+The linter now validates `[heater_generic heater_bed1]` with the bed thermal
+bounds; with min_temp 5 and max_temp 120 it passes. The two former min_temp
+ERRORs on [extruder] and [heater_bed] are resolved.
+
+Patch applied (four edits only): extruder min_temp 0 to 5, heater_bed
+min_temp 0 to 5, heater_generic heater_bed1 min_temp 0 to 5, and
+screws_tilt_adjust rewritten as a 4-corner layout without center_reference
+(rear_left 55.00,185.00; front_right 225.00,15.00; front_left 55.00,15.00;
+rear_right 225.00,185.00; horizontal_move_z 10, speed 150, CW-M4).
+The SAVE_CONFIG block, macro enfriar, and include plr.cfg are unchanged.
 
 ## Stock Hardware and Firmware Inventory
 
@@ -44,12 +58,12 @@ printer.cfg.bak:538:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_curr
 - [printer]: kinematics cartesian, max_velocity 500, max_accel 5000,
   max_accel_to_decel 2500, max_z_velocity 10, max_z_accel 100,
   square_corner_velocity 5.0.
-- [extruder]: min_temp 0, max_temp 310, rotation_distance 29.0,
+- [extruder]: min_temp 5, max_temp 310, rotation_distance 29.0,
   gear_ratio 52:10, nozzle_diameter 0.400, filament_diameter 1.750,
   pressure_advance 0.020, pressure_advance_smooth_time 0.04,
   min_extrude_temp 100, PID kp 26.213 ki 1.304 kd 131.721.
-- [heater_bed]: min_temp 0, max_temp 120, PID kp 75.397 ki 0.823 kd 1727.531.
-  A second `[heater_generic heater_bed1]` section exists.
+- [heater_bed]: min_temp 5, max_temp 120, PID kp 75.397 ki 0.823 kd 1727.531.
+  A second `[heater_generic heater_bed1]` section exists (min_temp 5, max_temp 120).
 - [verify_heater]: extruder max_error 120, bed max_error 600.
 - TMC2209 currents (run / hold, amps):
   - stepper_x: 1.0 / 0.8
@@ -58,7 +72,8 @@ printer.cfg.bak:538:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_curr
   - extruder: 0.7 / 0.5
   - All four use stealthchop_threshold 0 and interpolate True.
 - [input_shaper]: present. X mzv at 66.66 Hz, Y ei at 42.05 Hz.
-- [adxl345] and [resonance_tester]: present (adxl345 on spidev0.2 via host MCU).
+- [adxl345] and [resonance_tester]: present in stock printer.cfg as example
+  templates only. The printer has no onboard physical accelerometer hardware.
 - [bed_mesh]: present, 6x6 probe_count, bicubic, mesh 15,21 to 210,215.
   [probe] samples 2, samples_tolerance 0.02.
 - [update_manager]: absent from printer.cfg (0 matches; it belongs to the
@@ -66,7 +81,7 @@ printer.cfg.bak:538:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_curr
 - Other: [exclude_object], [gcode_arcs], [force_move], 20+ vendor G-code
   macros (PRINT_START, PRINT_END, M104, M109, M190, M600, ...).
 - SAVE_CONFIG block: begins at line 795; sections inside it: `[bed_mesh 11]`
-  only. No stepper, extruder, or PID values are stored there.
+  only, verified byte-identical before and after the patch and restart. No stepper, extruder, or PID values are stored there.
 
 ## Managed Override Readiness
 
@@ -83,22 +98,21 @@ printer.cfg.bak:538:1: [WARN] TMC_RUN_CURRENT_HIGH: [tmc2209 stepper_y] run_curr
 
 ## Prioritized Optimization Recommendations
 
-1. Thermal floor (ERROR x2): set `min_temp` to a value within 1..40 C for
-   [extruder] and [heater_bed]. Value 0 disables the open-circuit floor
-   check on a sensor that currently reads about 25 C.
-2. Y stepper current (WARN): stepper_y run_current 1.2 A exceeds the stock
+1. Manual 4-screw leveling: run SCREWS_TILT_CALCULATE with the new 4-corner
+   layout and adjust the bed screws by hand.
+2. PID calibration: run three PID calibrations (extruder, heater_bed,
+   heater_generic heater_bed1) after the min_temp change; keep verify_heater
+   limits unchanged.
+3. Pressure advance: 0.020 with smooth time 0.04 is a generic value; run a
+   per-filament tower test and record results in materials/.
+4. Y stepper current (WARN): stepper_y run_current 1.2 A exceeds the stock
    1.0 A of the other axis. Confirm it is intentional; check driver
    temperature before keeping it.
-3. Managed override readiness: perform the include step above before any
-   deploy-cfg run, then move items 1, 2, 4 into the managed file.
-4. Pressure advance: 0.020 with smooth time 0.04 is a generic value; run a
-   per-filament tower test and record results in materials/.
-5. Input shaper: X mzv 66.66 Hz and Y ei 42.05 Hz are fixed values with an
-   adxl345 already configured; re-run resonance measurement to validate
-   them against the current gantry.
-6. Heater_bed PID kd 1727.531: re-run PID calibration after any thermal
-   change; keep verify_heater limits unchanged.
+5. Managed override readiness: perform the include step above before any
+   deploy-cfg run.
+6. Input shaper: values are fixed and no accelerometer is installed; do not
+   rely on resonance measurement without adding hardware.
 7. Stage 2 (spare eMMC, OpenNept4une): flash only to a spare eMMC, keep the
-   stock eMMC untouched as the rollback path, and import the backup SHA
-   above as the pre-migration reference. Re-validate TMC currents, probe
-   offsets, and input shaper values after migration.
+   stock eMMC untouched as the rollback path, and import the post-patch
+   SHA-256 above as the pre-migration reference. Re-validate TMC currents,
+   probe offsets, and input shaper values after migration.
