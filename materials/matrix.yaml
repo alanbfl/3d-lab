@@ -1,0 +1,106 @@
+# Material test matrix. Starting values are slicer baselines; measured
+# values replace them when a test row moves to status: verified.
+version: 1
+statuses: [pending, baseline, verified, rejected]
+printers:
+  neptune4pro:
+    profile: slicer/neptune4pro_04.json
+    nozzle_mm: 0.4
+    nozzle_type: brass
+    max_nozzle_c: 300
+    max_bed_c: 110
+    enclosed: false
+    build_volume_mm: [225, 225, 265]
+  centauri_carbon:
+    profile: slicer/centauri_carbon_04.json
+    nozzle_mm: 0.4
+    nozzle_type: hardened_steel
+    max_nozzle_c: 350
+    max_bed_c: 110
+    enclosed: true
+    build_volume_mm: [256, 256, 256]
+materials:
+  - id: PLA
+    printers: [neptune4pro, centauri_carbon]
+    nozzle_c: 210
+    bed_c: 60
+    chamber_c: 0
+    drying: {temp_c: 50, hours: 6}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 15.0
+      pressure_advance: 0.020
+      xy_shrinkage_pct: 0.2
+      clearance_mm: 0.20
+      adhesion_notes: Textured PEI at 60 C, no adhesive.
+      status: baseline
+  - id: PETG
+    printers: [neptune4pro, centauri_carbon]
+    nozzle_c: 240
+    bed_c: 75
+    chamber_c: 0
+    drying: {temp_c: 65, hours: 6}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 12.0
+      pressure_advance: 0.020
+      xy_shrinkage_pct: 0.3
+      clearance_mm: 0.25
+      adhesion_notes: Textured PEI only; smooth PEI needs glue as release agent.
+      status: baseline
+  - id: ABS
+    printers: [centauri_carbon]
+    nozzle_c: 255
+    bed_c: 100
+    chamber_c: 45
+    drying: {temp_c: 80, hours: 6}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 16.0
+      pressure_advance: 0.030
+      xy_shrinkage_pct: 0.7
+      clearance_mm: 0.25
+      adhesion_notes: Closed chamber, preheat 10 min, brim on sharp corners.
+      status: pending
+  - id: ASA
+    printers: [centauri_carbon]
+    nozzle_c: 260
+    bed_c: 100
+    chamber_c: 45
+    drying: {temp_c: 80, hours: 6}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 15.0
+      pressure_advance: 0.030
+      xy_shrinkage_pct: 0.6
+      clearance_mm: 0.25
+      adhesion_notes: Closed chamber, glue stick on large flat parts.
+      status: pending
+  - id: PETG-CF
+    printers: [centauri_carbon]
+    nozzle_c: 250
+    bed_c: 75
+    chamber_c: 0
+    drying: {temp_c: 65, hours: 8}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 10.0
+      pressure_advance: 0.025
+      xy_shrinkage_pct: 0.2
+      clearance_mm: 0.20
+      adhesion_notes: Hardened nozzle required; textured PEI without adhesive.
+      status: pending
+  - id: PA-CF
+    printers: [centauri_carbon]
+    nozzle_c: 290
+    bed_c: 100
+    chamber_c: 50
+    drying: {temp_c: 90, hours: 12}
+    build_plate: textured_pei
+    tests:
+      max_volumetric_flow_mm3_s: 8.0
+      pressure_advance: 0.025
+      xy_shrinkage_pct: 0.4
+      clearance_mm: 0.20
+      adhesion_notes: Print from dry box, glue stick, hardened nozzle required.
+      status: pending

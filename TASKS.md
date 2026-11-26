@@ -16,8 +16,10 @@
 
 ## Phase 2 - Parametric CAD Kernel (`build123d`) and Materials Lab
 
-- [ ] Build `src/cad_engine/` geometry validators (`manifold`, printer build volume, minimum wall thickness, clearance checks), configure `build123d-mcp`, add first clearance calibration part under `cad/`, and initialize vanilla OrcaSlicer profiles (`slicer/`) + material matrix (`materials/`).
+- [x] Build `src/cad_engine/` geometry validators (`manifold`, printer build volume, minimum wall thickness, clearance checks) and verified `.step`/`.3mf` exporter, configure workspace-scoped `lab3d` MCP plugin (`.agents/plugins/lab3d/`), add first clearance calibration part under `cad/clearance_gauge.py`, and initialize vanilla OrcaSlicer profiles (`slicer/`) + material matrix (`materials/`).
   - Audit Requirement: `pytest tests -q` validates generated geometry and exports `.step` and `.3mf` into gitignored `data/exports/`, with zero binary files tracked by Git.
+- [ ] Optional: configure third-party `build123d-mcp` live visual CAD preview server if interactive visual CAD sessions are needed beyond `src/cad_engine/`.
+  - Audit Requirement: MCP handshake succeeds in `.venv` Python 3.12 with zero leakage outside `C:/The_Hive/3d` and `ast_checker.py` returns 1.0000.
 
 ## Phase 3 - Centauri Carbon Burn-In and SDCP Integration
 

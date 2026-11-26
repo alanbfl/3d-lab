@@ -101,6 +101,23 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Step C (Phase 2 CAD Engine, Clearance Calibration Gauge, OrcaSlicer Profiles, and Material Matrix) End-State Audit (Nov 25 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-643 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/cad_engine/__init__.py (33 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/cad_engine/validators.py (200 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/cad_engine/exporter.py (218 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/cad/__init__.py (17 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/cad/clearance_gauge.py (168 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/slicer/neptune4pro_04.json (69 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/slicer/centauri_carbon_04.json (72 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/materials/matrix.yaml (106 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_cad_engine.py (376 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across all 9 files (0 non-ASCII, 0 CR, under 500 lines, 0 escape hatches).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 401 passed, 1 skipped in 10.72s (SC-01..SC-04 PASS with real build123d 0.13.0 B-Rep and trimesh 4.12.2 checks, verified ISO-10303-21 STEP and 3MF exports in tmp_path, 0 binary CAD files tracked in Git); hive_os_reconciler.py reconcile C:/The_Hive/3d --no-heal --json -> exit 0 HEALTHY; hive_doctor.py --json -> exit 0 PASS score 1.0 (6 subprojects, 0 findings).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->
