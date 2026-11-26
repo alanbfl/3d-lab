@@ -1,37 +1,42 @@
 # Neptune 4 Pro Baseline Audit
 
 Post-patch verified state. Values come from live lab3d.py output and the
-downloaded printer.cfg backups. Two guarded surgical patches were uploaded in
-sequence (thermal and screws, then macro hardening); each restarted klippy to
-ready and was verified by remote SHA-256. The full SHA-256 chain is below.
+downloaded printer.cfg backups. Guarded surgical patches were uploaded in
+sequence (thermal and screws, macro hardening, then the heater_bed1 PID
+activation); each restarted klippy to ready and was verified by remote
+SHA-256. The full SHA-256 chain is below.
 
 ## Capture Metadata
 
-- Date: 2026-11-26 (UTC, macro-hardened backup stamp 20261126T063935Z)
+- Date: 2026-11-26 (UTC, PID-activated backup stamp 20261126T073740Z)
 - printer_id: neptune4pro
-- audit_id: 3 (macro-hardened post-patch; thermal patch was audit_id 2, stock
-  baseline was audit_id 1)
+- audit_id: 4 (heater_bed1 PID activated; macro-hardened was audit_id 3,
+  thermal patch audit_id 2, stock baseline audit_id 1)
 - state: IDLE_UNVERIFIED_BED
 - raw_state: standby
 - klippy_state: ready
-- Hotend: 28.77 C (target 0.0 C)
-- Bed: 30.39 C (target 0.0 C)
+- Hotend: 33.65 C (target 0.0 C)
+- Bed: 51.64 C (target 0.0 C)
 - Fault flags: config_error_shutdown false, thermal_or_hw_fault false,
   active_file_writes false, homing_or_calibrating false
 - Moonraker heaters object: available_sensors contains
   `heater_generic heater_bed1` (verified before upload)
-- printer.cfg line count: 827 (thermal patch 819, stock 821)
+- printer.cfg line count: 845 (verified with wc -l on the saved backup)
 - SHA-256 chain:
   - Initial stock baseline: f1cee476d3563b92b8c6d49789362332ca258abf6cf83e8b2b67b88cafa14f3a
   - Thermal-and-screws patch: 75ca33c31b3204b857aaa0b1aa7f508f64b06c7f2a455ee4f51be3c6a0a44b55
   - Macro-hardened post-patch: dc9e3ec8c7a5cc14197d0d6ae5f47329df06c23472faf67918ff56101aba14d7
-- Remote SHA-256 after restart equals the macro-hardened SHA-256; SAVE_CONFIG
-  block byte-identical before and after FIRMWARE_RESTART; no rollback needed.
+  - Post-PID (extruder and heater_bed PIDs saved by SAVE_CONFIG): 3c850da3f218fbb792283954cccbf35dc4d53d26dd9bfe018f3d94d279db1e2c
+  - Final heater_bed1-PID-activated: 64d49ac93cf0f3dbe68a57c2f1c4ba1c699aa096177cf54756523b5319202082
+- Remote SHA-256 after restart equals the final SHA-256; SAVE_CONFIG block
+  byte-identical before and after FIRMWARE_RESTART. A first attempt was rolled
+  back automatically (verification query error), then the patch was re-applied
+  and verified.
 - `[include plr.cfg]` at line 47; SAVE_CONFIG marker at line 801.
 - Post-patch backup 1: outcome SAVED
 - Post-patch backup 2 (immediate repeat): outcome NO_OP_IDENTICAL, same
-  SHA-256, no duplicate file created (three .bak files on disk: stock,
-  thermal patch, macro-hardened)
+  SHA-256, no duplicate file created (final PID-activated backup
+  64d49ac93cf0 saved on the first pull)
 - Backup location (gitignored): data/backups/neptune4pro/printer.cfg.<stamp>.<sha12>.bak
 
 ## Static Linter Verdict
@@ -74,7 +79,12 @@ Macro-hardening patch (three fixes across four sections, verified live):
    heater_bed and for `"heater_generic heater_bed1"` (quoted), each with
    MINIMUM TARGET-2 and MAXIMUM TARGET+35.
 
-Diff touched only old lines 339 (RESUME), 402-409 (idle_timeout), 691 (M191)
+heater_bed1 PID activation: the final patch changed only the three numeric
+PID lines in `[heater_generic heater_bed1]` (pid_Kp 70.591 to 72.296, pid_Ki
+1.055 to 1.292, pid_Kd 1180.632 to 1011.242) because Klipper had saved the
+new heater_bed1 values under an orphaned SAVE_CONFIG section name.
+
+Diff of the macro patch touched only old lines 339 (RESUME), 402-409 (idle_timeout), 691 (M191)
 and 705 (M190). The SAVE_CONFIG block, macro enfriar, PAUSE, include plr.cfg,
 screws_tilt_adjust, min_temp values, PIDs, probe offsets and TMC currents are
 unchanged.
@@ -89,9 +99,15 @@ unchanged.
 - [extruder]: min_temp 5, max_temp 310, rotation_distance 29.0,
   gear_ratio 52:10, nozzle_diameter 0.400, filament_diameter 1.750,
   pressure_advance 0.020, pressure_advance_smooth_time 0.04,
-  min_extrude_temp 100, PID kp 26.213 ki 1.304 kd 131.721.
-- [heater_bed]: min_temp 5, max_temp 120, PID kp 75.397 ki 0.823 kd 1727.531.
-  A second `[heater_generic heater_bed1]` section exists (min_temp 5, max_temp 120).
+  min_extrude_temp 100, calibrated active PID kp 22.252 ki 1.313 kd 94.291
+  (at 245 C).
+- [heater_bed]: min_temp 5, max_temp 120, calibrated active PID kp 67.368
+  ki 1.818 kd 623.992 (at 80 C).
+- [heater_generic heater_bed1]: min_temp 5, max_temp 120, calibrated active
+  PID kp 72.296 ki 1.292 kd 1011.242 (at 80 C).
+- Active PIDs for all three heaters were confirmed through the live Moonraker
+  configfile settings object after FIRMWARE_RESTART.
+- Screws tilt: verified 4-corner spread 0.0175 mm.
 - [verify_heater]: extruder max_error 120, bed max_error 600.
 - TMC2209 currents (run / hold, amps):
   - stepper_x: 1.0 / 0.8
@@ -108,8 +124,9 @@ unchanged.
   Moonraker config, not printer.cfg).
 - Other: [exclude_object], [gcode_arcs], [force_move], 20+ vendor G-code
   macros (PRINT_START, PRINT_END, M104, M109, M190, M600, ...).
-- SAVE_CONFIG block: begins at line 801; sections inside it: `[bed_mesh 11]`
-  only, verified byte-identical before and after both patches and restarts. No stepper, extruder, or PID values are stored there.
+- SAVE_CONFIG block: begins at line 801; sections inside it: `[bed_mesh 11]`,
+  extruder PID, heater_bed PID and the orphaned heater_bed1 PID entry, all
+  verified byte-identical before and after the final patch and restart.
 
 ## Managed Override Readiness
 
@@ -128,11 +145,12 @@ unchanged.
 
 1. Manual 4-screw leveling: run SCREWS_TILT_CALCULATE with the new 4-corner
    layout and adjust the bed screws by hand.
-2. PID calibration: run three PID calibrations (extruder, heater_bed,
-   heater_generic heater_bed1) after the min_temp change; keep verify_heater
-   limits unchanged.
-3. Pressure advance: 0.020 with smooth time 0.04 is a generic value; run a
-   per-filament tower test and record results in materials/.
+2. Fresh bed mesh at 80 C: run a new BED_MESH_CALIBRATE with the bed at 80 C
+   now that all three PIDs are calibrated, then SAVE_CONFIG; check the Z-offset
+   afterwards.
+3. PETG OrcaSlicer calibration: run the PETG temperature, flow and pressure
+   advance tests (0.020 with smooth time 0.04 is a generic value) and record
+   results in materials/.
 4. Y stepper current (WARN): stepper_y run_current 1.2 A exceeds the stock
    1.0 A of the other axis. Confirm it is intentional; check driver
    temperature before keeping it.
@@ -144,6 +162,6 @@ unchanged.
    22 mm only, that idle_timeout while paused leaves the bed on, and that an
    M190 S0 returns immediately.
 8. Stage 2 (spare eMMC, OpenNept4une): flash only to a spare eMMC, keep the
-   stock eMMC untouched as the rollback path, and import the macro-hardened
+   stock eMMC untouched as the rollback path, and import the final PID-activated
    SHA-256 above as the pre-migration reference. Re-validate TMC currents,
    probe offsets, and input shaper values after migration.

@@ -139,6 +139,16 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Live N4P Option A heater_bed1 PID Activation and Active 3-Heater PID Verification End-State Audit (Nov 26 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-1119 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/firmware/neptune4pro/baseline_audit.md (167 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_n4p_baseline_audit.py (158 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across both files (0 non-ASCII, 0 CR, under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 416 passed, 1 skipped, 0 failed in 16.39s (SC-01..SC-04 PASS); live MCP lab3d_status confirmed klippy_state ready and IDLE_UNVERIFIED_BED (hotend 33.7 C, bed 50.02 C, targets 0.0 C); live MCP lab3d_lint_config confirmed error_count 0, warn_count 1 (stepper_y 1.2 A factory spec), sha256 64d49ac93cf0f3dbe68a57c2f1c4ba1c699aa096177cf54756523b5319202082; live backup diff confirmed strictly three numeric PID lines in heater_generic heater_bed1 (72.296 / 1.292 / 1011.242) with SAVE_CONFIG preserved byte-identical; live Moonraker configfile settings verified all three heaters active (extruder 22.252/1.313/94.291, heater_bed 67.368/1.818/623.992, heater_generic heater_bed1 72.296/1.292/1011.242); automatic live rollback also exercised cleanly on attempt 1 before attempt 2 succeeded; ledger calibration id 3 and audit_id 4 recorded.
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->

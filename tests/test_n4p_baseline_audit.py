@@ -28,6 +28,7 @@ IPV4_RE = re.compile(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b")
 URL_RE = re.compile(r"https?://", re.IGNORECASE)
 SECRET_RE = re.compile(r"bearer|token|api[_-]?key|password", re.IGNORECASE)
 MACRO_MARKERS = ("idle_timeout", "RESUME", "heater_bed1")
+PID_MARKERS = ("22.252", "67.368", "72.296")
 FORBIDDEN_SUFFIXES = {".bak", ".cfg", ".db", ".sqlite", ".png", ".pdf", ".zip", ".bin"}
 
 
@@ -48,6 +49,9 @@ def validate_audit_text(text: str) -> list[str]:
     for marker in MACRO_MARKERS:
         if marker not in text:
             problems.append("missing macro marker: " + marker)
+    for marker in PID_MARKERS:
+        if marker not in text:
+            problems.append("missing PID marker: " + marker)
     if IPV4_RE.search(text):
         problems.append("IPv4 literal")
     if URL_RE.search(text):
@@ -140,3 +144,15 @@ def test_sc04_missing_heading_rejected(audit_text, heading):
 def test_sc04_missing_macro_marker_rejected(audit_text, marker):
     broken = audit_text.replace(marker, "Removed")
     assert "missing macro marker: " + marker in validate_audit_text(broken)
+
+
+def test_sc01_active_calibrated_pid_markers(audit_text):
+    for marker in PID_MARKERS:
+        assert marker in audit_text
+    assert len(set(SHA_RE.findall(audit_text))) >= 5
+
+
+@pytest.mark.parametrize("marker", PID_MARKERS)
+def test_sc04_missing_pid_marker_rejected(audit_text, marker):
+    broken = audit_text.replace(marker, "Removed")
+    assert "missing PID marker: " + marker in validate_audit_text(broken)
