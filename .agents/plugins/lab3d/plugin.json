@@ -1,6 +1,6 @@
 {
   "name": "lab3d",
   "version": "0.1.0",
-  "description": "Workstation-First 3D lab tools: read-only printer status, config lint, verified config backup, and local ledger. No hardware-mutating tools.",
+  "description": "Workstation-First 3D lab tools (5, none hardware-mutating): read-only printer status with dual-zone bed telemetry, read-only Moonraker and Fluidd inspection, config lint, verified local config backup, and local ledger.",
   "mcpConfig": "mcp_config.json"
 }

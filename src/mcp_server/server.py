@@ -1,4 +1,4 @@
-"""lab3d MCP server: stdlib JSON-RPC 2.0 over newline-delimited stdio, exactly 4 tools.
+"""lab3d MCP server: stdlib JSON-RPC 2.0 over newline-delimited stdio, exactly 5 tools.
 
 No tool mutates printer hardware, Klipper config, or smart plugs. stdout carries only
 single-line pure-ASCII JSON-RPC responses; every outbound string is sanitized.
@@ -19,8 +19,9 @@ if str(_SRC) not in sys.path:
 
 from firmware_ops import (PRINTER_CFG, PROFILE_N4P_STOCK, PROFILES, lint_config_file, lint_config_text,
                           pull_config_backup)
-from fleet_ops import (CALIBRATION_KINDS, AdapterError, CapabilityMatrix, HaosBridge, HaosBridgeError, Lab3dConfig,
-                       Lab3dLedger, MoonrakerAdapter, classify_state, load_config, sanitize_text)
+from fleet_ops import (CALIBRATION_KINDS, INSPECT_SCHEMA_PROPS, AdapterError, CapabilityMatrix, HaosBridge,
+                       HaosBridgeError, Lab3dConfig, Lab3dLedger, MoonrakerAdapter, MoonrakerInspector, classify_state,
+                       load_config, run_inspect_action, sanitize_text)
 from fleet_ops.state_machine import CC_PRINTER_ID, N4P_PRINTER_ID, UNAVAILABLE_STATES
 
 SERVER_NAME = "lab3d"
@@ -74,6 +75,9 @@ TOOLS = (
                    "dry_temp_c": {"type": "number"}, "grams": {"type": "number"},
                    "printer": _PRINTER_PROP, "kind": {"type": "string", "enum": list(CALIBRATION_KINDS)},
                    "values": {"type": "object"}, "notes": {"type": "string"}}, ("action",)), False),
+    _tool("lab3d_fluidd_inspect", "Read-only Moonraker and Fluidd diagnostics: Klipper objects, console, file "
+          "listings, Range-bounded config and log reads, G-code metadata and header, Fluidd DB, job history.",
+          _schema({"printer": _PRINTER_PROP, **INSPECT_SCHEMA_PROPS}, ("action",)), True),
 )
 TOOL_NAMES = tuple(tool["name"] for tool in TOOLS)
 
@@ -112,14 +116,16 @@ class Lab3dMcpServer:
     """Dispatches JSON-RPC messages. Dependencies are injected for tests or built lazily from load_config()."""
 
     def __init__(self, config: Lab3dConfig | None = None, adapter: Any = None, bridge: HaosBridge | None = None,
-                 ledger: Lab3dLedger | None = None) -> None:
+                 ledger: Lab3dLedger | None = None, inspector: MoonrakerInspector | None = None) -> None:
         self._config = config
         self._adapter = adapter
         self._bridge = bridge
         self._ledger = ledger
+        self._inspector = inspector
         self._tools: dict[str, Callable[[dict], dict]] = {
             "lab3d_status": self.tool_status, "lab3d_backup_config": self.tool_backup_config,
-            "lab3d_lint_config": self.tool_lint_config, "lab3d_ledger": self.tool_ledger}
+            "lab3d_lint_config": self.tool_lint_config, "lab3d_ledger": self.tool_ledger,
+            "lab3d_fluidd_inspect": self.tool_fluidd_inspect}
 
     @property
     def config(self) -> Lab3dConfig:
@@ -137,6 +143,11 @@ class Lab3dMcpServer:
         if printer == CC_PRINTER_ID:
             return CapabilityOnlyAdapter(CapabilityMatrix.centauri_carbon_stock())
         return MoonrakerAdapter(self.config)
+
+    def inspector(self) -> MoonrakerInspector:
+        if self._inspector is None:
+            self._inspector = MoonrakerInspector(self.config)
+        return self._inspector
 
     def bridge(self) -> HaosBridge:
         if self._bridge is None:
@@ -192,7 +203,8 @@ class Lab3dMcpServer:
             payload = {"outcome": "OK", "printer_id": telemetry.printer_id,
                        "state": classify_state(telemetry, adapter.now()), "klippy_state": telemetry.klippy_state,
                        "hotend_c": telemetry.hotend_c, "hotend_target_c": telemetry.hotend_target_c,
-                       "bed_c": telemetry.bed_c, "bed_target_c": telemetry.bed_target_c}
+                       "bed_c": telemetry.bed_c, "bed_target_c": telemetry.bed_target_c,
+                       "bed1_c": telemetry.bed1_c, "bed1_target_c": telemetry.bed1_target_c}
         payload["haos"] = self._haos_status(printer)
         return payload
 
@@ -249,6 +261,13 @@ class Lab3dMcpServer:
                                                    _arg(args, "values", dict, required=True), code,
                                                    _arg(args, "notes", str, ""))
         return {"outcome": "OK", "action": action, "calibration_id": calibration_id}
+
+    def tool_fluidd_inspect(self, args: dict) -> dict:
+        printer = self._printer(args)
+        if printer == CC_PRINTER_ID:
+            return self._unsupported(printer, "Moonraker and Fluidd inspection unsupported on SDCP")
+        payload = run_inspect_action(self.inspector(), _arg(args, "action", str, required=True), args)
+        return {**payload, "printer_id": printer}
 
     def _call_tool(self, msg_id: Any, params: dict) -> dict:
         name = params.get("name")

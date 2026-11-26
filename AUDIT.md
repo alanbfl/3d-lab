@@ -149,6 +149,22 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Phase 1 Read-Only Fluidd/Moonraker Observability (lab3d_fluidd_inspect) and Dual-Zone heater_bed1 Safety Fix End-State Audit (Nov 26 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-1364 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/fleet_ops/state_machine.py (351 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/moonraker_adapter.py (405 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/moonraker_inspect.py (368 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/fleet_ops/__init__.py (112 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/mcp_server/server.py (362 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/.agents/plugins/lab3d/plugin.json (6 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_mcp_server.py (417 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_fluidd_inspect.py (394 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across all 8 files (0 non-ASCII, 0 CR, all strictly under 500 lines, 0 escape hatches).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 504 passed, 1 skipped, 0 failed in 6.44s (SC-01..SC-04 PASS, including 88 new offline tests for dual-zone bed1 guards, sanitize_text secret redaction, Range-bounded log/header reads, Klippy-down crash diagnostics, and 5-tool stdio MCP smoke); strictly GET-only live read-only diagnostic on active printing N4P confirmed bed1_c 80.0/80.0 C, 187/200 console lines Unknown command G17 with 0 G2/G3 errors, Fluidd DB top keys, and G-code header root cause (2 ColPic lines and 0 PNG thumbnail blocks plus legacy Moonraker metadata extractor not matching OrcaSlicer 2.5.2 header).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->

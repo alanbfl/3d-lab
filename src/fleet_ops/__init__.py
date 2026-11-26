@@ -1,4 +1,4 @@
-"""Fleet operations: config, state machine, G-code gate, Moonraker adapter, HAOS bridge, ledger."""
+"""Fleet operations: config, state machine, G-code gate, Moonraker adapter and inspector, HAOS bridge, ledger."""
 
 from .config import (
     ConfigError,
@@ -30,6 +30,15 @@ from .moonraker_adapter import (
     UploadResult,
     sanitize_text,
 )
+from .moonraker_inspect import (
+    INSPECT_ACTIONS,
+    INSPECT_SCHEMA_PROPS,
+    KLIPPER_OBJECT_ALLOWLIST,
+    LIST_ROOTS,
+    READ_ROOTS,
+    MoonrakerInspector,
+    run_inspect_action,
+)
 from .state_machine import (
     BED_SAFE_MAX_C,
     DEFAULT_BED_CLEAR_TTL_S,
@@ -54,8 +63,13 @@ __all__ = [
     "CENTAURI_CARBON_BOUNDS",
     "DEFAULT_BED_CLEAR_TTL_S",
     "HOTEND_SAFE_MAX_C",
+    "INSPECT_ACTIONS",
+    "INSPECT_SCHEMA_PROPS",
+    "KLIPPER_OBJECT_ALLOWLIST",
+    "LIST_ROOTS",
     "N4P_SHUTDOWN_GRACE_S",
     "NEPTUNE4PRO_BOUNDS",
+    "READ_ROOTS",
     "STALE_TELEMETRY_MAX_S",
     "AdapterError",
     "AdapterErrorKind",
@@ -73,6 +87,7 @@ __all__ = [
     "Lab3dLedger",
     "LedgerError",
     "MoonrakerAdapter",
+    "MoonrakerInspector",
     "PowerOffOutcome",
     "PowerOffReport",
     "PrinterAdapter",
@@ -90,6 +105,7 @@ __all__ = [
     "parse_gcode_metadata",
     "require_haos_credentials",
     "require_n4p_moonraker_url",
+    "run_inspect_action",
     "sanitize_text",
     "validate_gcode_for_upload",
     "versioned_filename",

@@ -45,20 +45,34 @@ DEFAULT_KLIPPY_READY_TIMEOUT_S = 60.0
 DEFAULT_KLIPPY_POLL_S = 1.0
 DEFAULT_KLIPPY_SETTLE_S = 5.0
 KLIPPY_FAILED_STATES = ("error", "shutdown")
+BED1_OBJECT = "heater_generic heater_bed1"
 _HEADER_RE = re.compile(r"(?i)\b(authorization|x-api-key)(\s*[:=]\s*)(?:bearer\s+)?[^\s,;'\"]+")
 _BEARER_RE = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+")
 _QUERY_RE = re.compile(r"(?i)\b(access_token|token|api_key|apikey)=[^&\s'\"]+")
+_ASSIGN_RE = re.compile(
+    r"(?i)(?P<key>[\"']?\b[\w-]*(?:password|passwd|secret|api[_-]?key|private[_-]?key)s?[\"']?\s*[:=][ \t]*)"
+    r"(?P<val>\"(?:[^\"\\\n]|\\.)*\"|'[^'\n]*'|[^\s,;}&]+)")
+_URL_AUTH_RE = re.compile(r"(?i)\b(https?://)[^/\s:@]+:[^/\s@]+@")
 _CONFIG_NAME = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$")
 
 
+def _redact_assignment(match: re.Match) -> str:
+    value = match.group("val")
+    quote = value[0] if value[:1] in ("'", '"') else ""
+    return match.group("key") + quote + REDACTED + quote
+
+
 def sanitize_text(text: Any, secrets: tuple[str, ...] = ()) -> str:
-    """Strip known secrets, Bearer tokens, Authorization and X-Api-Key values, token params."""
+    """Strip known secrets, Bearer tokens, Authorization and X-Api-Key values, token params,
+    INI or JSON password/secret/api_key/private_key assignments, and URL basic-auth credentials."""
     out = str(text)
     for secret in secrets:
         if secret:
             out = out.replace(secret, REDACTED)
+    out = _URL_AUTH_RE.sub(lambda m: m.group(1) + REDACTED + "@", out)
     out = _HEADER_RE.sub(lambda m: m.group(1) + m.group(2) + REDACTED, out)
     out = _BEARER_RE.sub("Bearer " + REDACTED, out)
+    out = _ASSIGN_RE.sub(_redact_assignment, out)
     return _QUERY_RE.sub(lambda m: m.group(1) + "=" + REDACTED, out)
 
 
@@ -102,7 +116,7 @@ class UploadResult:
     uploaded: bool
 
 
-def _status_kind(status: int) -> AdapterErrorKind:
+def status_error_kind(status: int) -> AdapterErrorKind:
     if status in PROXY_STATUSES:
         return AdapterErrorKind.PROXY_DOWN
     if status in (401, 403):
@@ -110,7 +124,7 @@ def _status_kind(status: int) -> AdapterErrorKind:
     return AdapterErrorKind.API_ERROR
 
 
-def _transport_kind(exc: httpx.TransportError) -> AdapterErrorKind:
+def transport_error_kind(exc: httpx.TransportError) -> AdapterErrorKind:
     if isinstance(exc, httpx.TimeoutException):
         return AdapterErrorKind.TIMEOUT
     return AdapterErrorKind.PRINTER_OFFLINE
@@ -164,11 +178,11 @@ class MoonrakerAdapter:
             try:
                 response = self._get_once(path, params)
             except httpx.TransportError as exc:
-                last_kind, last = _transport_kind(exc), f"{type(exc).__name__}: {exc}"
+                last_kind, last = transport_error_kind(exc), f"{type(exc).__name__}: {exc}"
             else:
                 if response.status_code not in PROXY_STATUSES:
                     if response.status_code >= 400:
-                        raise AdapterError(_status_kind(response.status_code),
+                        raise AdapterError(status_error_kind(response.status_code),
                                            f"GET {path} failed: HTTP {response.status_code}",
                                            status_code=response.status_code)
                     return response
@@ -182,11 +196,19 @@ class MoonrakerAdapter:
             with self._client() as client:
                 response = client.post(path, **kwargs)
         except httpx.TransportError as exc:
-            raise AdapterError(_transport_kind(exc), f"POST {path} failed: {type(exc).__name__}: {exc}") from None
+            raise AdapterError(transport_error_kind(exc), f"POST {path} failed: {type(exc).__name__}: {exc}") from None
         if response.status_code >= 400:
-            raise AdapterError(_status_kind(response.status_code), f"POST {path} failed: HTTP {response.status_code}",
+            raise AdapterError(status_error_kind(response.status_code), f"POST {path} failed: HTTP {response.status_code}",
                                status_code=response.status_code)
         return response
+
+    def get_result(self, path: str, params: dict | None = None) -> Any:
+        """Bounded-retry read-only GET returning the decoded Moonraker result payload."""
+        return self._json_result(self._get(path, params), path)
+
+    def open_client(self) -> httpx.Client:
+        """Ephemeral client bound to the Moonraker base URL; the caller closes it."""
+        return self._client()
 
     @staticmethod
     def _json_result(response: httpx.Response, path: str) -> Any:
@@ -201,12 +223,15 @@ class MoonrakerAdapter:
         if not info.get("klippy_connected", False) or klippy_state in ("", "disconnected"):
             raise AdapterError(AdapterErrorKind.PRINTER_OFFLINE, "klippy disconnected")
         params = {"print_stats": "state", "extruder": "temperature,target",
-                  "heater_bed": "temperature,target", "idle_timeout": "state"}
+                  "heater_bed": "temperature,target", BED1_OBJECT: "temperature,target",
+                  "idle_timeout": "state"}
         result = self._json_result(self._get("/printer/objects/query", params), "/printer/objects/query")
         status = result.get("status", {}) if isinstance(result, dict) else {}
         print_state = str(status.get("print_stats", {}).get("state", "")).lower()
         extruder = status.get("extruder", {})
         bed = status.get("heater_bed", {})
+        bed1 = status.get(BED1_OBJECT)
+        bed1 = bed1 if isinstance(bed1, dict) else {}
         busy = str(status.get("idle_timeout", {}).get("state", "")).lower() == "printing"
         return TelemetrySnapshot(
             printer_id=self.printer_id,
@@ -219,6 +244,8 @@ class MoonrakerAdapter:
             observed_at_monotonic=self._clock(),
             config_error_shutdown=klippy_state in ("shutdown", "error"),
             homing_or_calibrating=busy and print_state not in ("printing", "paused"),
+            bed1_c=_number(bed1.get("temperature")),
+            bed1_target_c=_number(bed1.get("target")),
         )
 
     def pull_config_file(self, filename: str = "printer.cfg") -> tuple[bytes, str]:

@@ -1,7 +1,7 @@
 """Offline tests for the HaosBridge emergency fast-path and the lab3d stdio MCP server.
 
 Scenario trace:
-- SC-01 HAPPY_PATH: smoke-confirmed emergency cut with dead Moonraker; initialize, tools/list, all 4 tools.
+- SC-01 HAPPY_PATH: smoke-confirmed emergency cut with dead Moonraker; initialize, tools/list, all 5 tools.
 - SC-02 NO_OP: plug already off; notifications silent; backup NO_OP_IDENTICAL; Centauri UNSUPPORTED; HAOS blank.
 - SC-03 EDGE_CONFLICT: plug unavailable/unknown or unconfirmed emergency DENY; zero writes; ledger rejects; plugin.
 - SC-04 FAILURE_RECOVERY: malformed JSON, unknown method/tool, offline printer, secret-bearing exceptions.
@@ -213,10 +213,12 @@ def test_sc01_sc02_initialize_ping_list_and_silent_notification(rig):
     assert responses[1]["result"] == {}
     tools = responses[2]["result"]["tools"]
     assert [t["name"] for t in tools] == list(TOOL_NAMES) == [
-        "lab3d_status", "lab3d_backup_config", "lab3d_lint_config", "lab3d_ledger"]
+        "lab3d_status", "lab3d_backup_config", "lab3d_lint_config", "lab3d_ledger", "lab3d_fluidd_inspect"]
     hints = {t["name"]: t["annotations"]["readOnlyHint"] for t in tools}
     assert hints == {"lab3d_status": True, "lab3d_backup_config": False, "lab3d_lint_config": True,
-                     "lab3d_ledger": False}
+                     "lab3d_ledger": False, "lab3d_fluidd_inspect": True}
+    inspect_tool = tools[4]["annotations"]
+    assert inspect_tool["destructiveHint"] is False and inspect_tool["idempotentHint"] is True
     assert all(t["inputSchema"]["type"] == "object" for t in tools)
     assert not any(bad in t["name"] for t in tools for bad in FORBIDDEN_TOOLS)
     assert tools[3]["inputSchema"]["properties"]["action"]["enum"] == list(mcp.LEDGER_ACTIONS)
@@ -253,6 +255,7 @@ def test_sc01_status_reports_telemetry_and_haos(rig):
     assert payload["klippy_state"] == "ready" and payload["state"].startswith("IDLE")
     assert (payload["hotend_c"], payload["hotend_target_c"], payload["bed_c"], payload["bed_target_c"]) == (
         25.0, 0.0, 24.0, 0.0)
+    assert payload["bed1_c"] is None and payload["bed1_target_c"] is None
     assert payload["haos"]["plug"] == {"entity": "switch.fake_n4p_plug", "state": "on", "available": True}
     assert payload["haos"]["smoke"]["state"] == "off"
 
@@ -264,7 +267,7 @@ def test_sc02_status_haos_unconfigured_is_clean(tmp_path):
     assert blank.calls("haos") == []
 
 
-@pytest.mark.parametrize("tool", ["lab3d_status", "lab3d_backup_config", "lab3d_lint_config"])
+@pytest.mark.parametrize("tool", ["lab3d_status", "lab3d_backup_config", "lab3d_lint_config", "lab3d_fluidd_inspect"])
 def test_sc02_centauri_carbon_unsupported_capability(rig, tool):
     payload, is_error = call(rig.server(), tool, {"printer": "centauri_carbon"})
     assert not is_error and payload["outcome"] == "UNSUPPORTED_CAPABILITY"
@@ -409,4 +412,6 @@ def test_sc01_real_stdio_subprocess_smoke():
     assert proc.returncode == 0 and proc.stdout.isascii() and b"\r" not in proc.stdout
     responses = [json.loads(line) for line in proc.stdout.decode().splitlines()]
     assert [r["id"] for r in responses] == [1, 2]
-    assert [t["name"] for t in responses[1]["result"]["tools"]] == list(TOOL_NAMES)
+    tools = responses[1]["result"]["tools"]
+    assert [t["name"] for t in tools] == list(TOOL_NAMES) and len(tools) == 5
+    assert tools[4]["name"] == "lab3d_fluidd_inspect" and tools[4]["annotations"]["readOnlyHint"] is True

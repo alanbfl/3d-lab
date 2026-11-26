@@ -85,6 +85,8 @@ class TelemetrySnapshot:
     thermal_or_hw_fault: bool = False
     maintenance_flashing: bool = False
     homing_or_calibrating: bool = False
+    bed1_c: float | None = None
+    bed1_target_c: float | None = None
 
     @classmethod
     def unreachable(cls, printer_id: str, observed_at_monotonic: float) -> "TelemetrySnapshot":
@@ -163,18 +165,24 @@ _IDLE_RAW = ("standby", "ready", "complete", "cancelled", "idle")
 
 
 def thermal_reason(telemetry: TelemetrySnapshot) -> str | None:
-    """Return why the printer is not cold, or None when both heaters read below limits."""
+    """Return why the printer is not cold, or None when every heater reads below its limit.
+
+    The optional outer zone (heater_generic heater_bed1) is checked independently of heater_bed.
+    """
     if telemetry.hotend_c is None or telemetry.bed_c is None:
         return "thermal telemetry missing"
     if telemetry.hotend_c >= HOTEND_SAFE_MAX_C:
         return f"hotend at or above {HOTEND_SAFE_MAX_C} C"
     if telemetry.bed_c >= BED_SAFE_MAX_C:
         return f"bed at or above {BED_SAFE_MAX_C} C"
+    if telemetry.bed1_c is not None and telemetry.bed1_c >= BED_SAFE_MAX_C:
+        return f"outer bed zone heater_bed1 at or above BED_SAFE_MAX_C {BED_SAFE_MAX_C} C"
     return None
 
 
 def _heating(telemetry: TelemetrySnapshot) -> bool:
-    return bool((telemetry.hotend_target_c or 0.0) > 0.0 or (telemetry.bed_target_c or 0.0) > 0.0)
+    targets = (telemetry.hotend_target_c, telemetry.bed_target_c, telemetry.bed1_target_c)
+    return any((target or 0.0) > 0.0 for target in targets)
 
 
 def classify_state(
