@@ -129,6 +129,16 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Live N4P Option 2 Macro Hardening Patch (idle_timeout, RESUME E22, M190/M191 Dual-Zone Wait) End-State Audit (Nov 26 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-1022 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/firmware/neptune4pro/baseline_audit.md (149 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_n4p_baseline_audit.py (142 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across both files (0 non-ASCII, 0 CR, under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 412 passed, 1 skipped, 0 failed in 6.60s (SC-01..SC-04 PASS); live MCP lab3d_status confirmed klippy_state ready and IDLE_UNVERIFIED_BED (hotend 28.65 C, bed 29.97 C, targets 0.0 C); live MCP lab3d_lint_config confirmed error_count 0, warn_count 1 (stepper_y 1.2 A factory spec), sha256 dc9e3ec8c7a5cc14197d0d6ae5f47329df06c23472faf67918ff56101aba14d7; live backup diff confirmed strictly idle_timeout (M25 paused check plus full TURN_OFF_HEATERS/M84), RESUME (guarded G1 E22 F200), and M190/M191 (TARGET > 0 guard plus quoted heater_generic heater_bed1 wait verified against Moonraker available_sensors), with SAVE_CONFIG bed_mesh 11 preserved byte-identical.
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->

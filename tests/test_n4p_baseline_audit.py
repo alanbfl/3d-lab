@@ -27,6 +27,7 @@ SHA_RE = re.compile(r"\b[0-9a-f]{64}\b")
 IPV4_RE = re.compile(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b")
 URL_RE = re.compile(r"https?://", re.IGNORECASE)
 SECRET_RE = re.compile(r"bearer|token|api[_-]?key|password", re.IGNORECASE)
+MACRO_MARKERS = ("idle_timeout", "RESUME", "heater_bed1")
 FORBIDDEN_SUFFIXES = {".bak", ".cfg", ".db", ".sqlite", ".png", ".pdf", ".zip", ".bin"}
 
 
@@ -44,6 +45,9 @@ def validate_audit_text(text: str) -> list[str]:
     for heading in REQUIRED_HEADINGS:
         if heading not in text:
             problems.append("missing heading: " + heading)
+    for marker in MACRO_MARKERS:
+        if marker not in text:
+            problems.append("missing macro marker: " + marker)
     if IPV4_RE.search(text):
         problems.append("IPv4 literal")
     if URL_RE.search(text):
@@ -69,6 +73,14 @@ def test_sc01_required_sections_and_metrics(audit_text):
     assert "klippy_state: ready" in audit_text
     assert "neptune4pro_stock" in audit_text
     assert "NO_OP_IDENTICAL" in audit_text
+
+
+def test_sc01_macro_hardening_markers_and_sha_chain(audit_text):
+    for marker in MACRO_MARKERS:
+        assert marker in audit_text
+    assert "G1 E22 F200" in audit_text
+    assert "TARGET above 0" in " ".join(audit_text.split())
+    assert len(set(SHA_RE.findall(audit_text))) >= 3
 
 
 def test_sc02_offline_no_network(monkeypatch, audit_text):
@@ -122,3 +134,9 @@ def test_sc04_missing_sha_rejected(audit_text):
 def test_sc04_missing_heading_rejected(audit_text, heading):
     broken = audit_text.replace(heading, "Removed")
     assert "missing heading: " + heading in validate_audit_text(broken)
+
+
+@pytest.mark.parametrize("marker", MACRO_MARKERS)
+def test_sc04_missing_macro_marker_rejected(audit_text, marker):
+    broken = audit_text.replace(marker, "Removed")
+    assert "missing macro marker: " + marker in validate_audit_text(broken)
