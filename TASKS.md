@@ -11,8 +11,8 @@
 
 - [x] Build `src/fleet_ops/` (`config.py`, `state_machine.py`, `moonraker_adapter.py`, `haos_bridge.py`), `src/firmware_ops/` (`klipper_linter.py`, `backup_deploy.py`), `scripts/lab3d.py`, and full unit tests (`tests/`) covering all 4 scenario quadrants.
   - Audit Requirement: All Python files pass `ast_checker.py` (score 1.0000, pure ASCII, under 500 lines), `pytest tests -q` passes 100%, and read-only N4P baseline audit + `printer.cfg` snapshot execute cleanly without mutating printer state.
-- [ ] Author guarded HAOS 3D printer notification and safe-power-off automation package inside `C:/The_Hive/HAOS` (preserving single ownership of `/homeassistant/automations.yaml`).
-  - Audit Requirement: Every automation passes `scenario_gate.py lint-automations` (unique `id`, explicit `mode`, entity availability and temperature preconditions), passes `C:/The_Hive/HAOS` pytest suite, and deploys only after `ha core check` passes.
+- [x] Author guarded HAOS 3D printer notification and safe-power-off automation package inside `C:/The_Hive/HAOS` (preserving single ownership of `/homeassistant/automations.yaml`).
+  - Audit Requirement: Every automation passes `scenario_gate.py lint-automations` (unique `id`, explicit `mode`, entity availability and temperature preconditions), passes `C:/The_Hive/HAOS` pytest suite, and deploys only after `ha core check` passes. Verified in `C:/The_Hive/HAOS` commits `f0473b4` (`config/packages/neptune4pro.yaml`) and `5cf444a` (`switch.neptune4pro` safe template switch).
 
 ## Phase 2 - Parametric CAD Kernel (`build123d`) and Materials Lab
 
