@@ -1,0 +1,6 @@
+{
+  "name": "lab3d",
+  "version": "0.1.0",
+  "description": "Workstation-First 3D lab tools: read-only printer status, config lint, verified config backup, and local ledger. No hardware-mutating tools.",
+  "mcpConfig": "mcp_config.json"
+}

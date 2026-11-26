@@ -87,6 +87,20 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d Step B HAOS Emergency Fast-Path and 4-Tool lab3d Stdio MCP Plugin End-State Audit (Nov 25 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-593 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/src/fleet_ops/haos_bridge.py (286 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/mcp_server/__init__.py (5 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/src/mcp_server/server.py (343 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/.agents/plugins/lab3d/plugin.json (6 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/.agents/plugins/lab3d/mcp_config.json (8 lines, pure ASCII, no AST).
+  - Files: C:/The_Hive/3d/tests/test_mcp_server.py (412 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across all 6 files (0 non-ASCII, 0 CR, under 500 lines).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 353 passed, 1 skipped in 3.68s (SC-01..SC-04 PASS, including real stdio subprocess smoke test); hive_os_reconciler.py reconcile C:/The_Hive/3d --no-heal --json -> exit 0 HEALTHY; hive_doctor.py --json -> exit 0 PASS score 1.0 (6 subprojects, 0 findings).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->

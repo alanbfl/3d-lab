@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lab3d": {
+      "command": "C:/The_Hive/3d/.venv/Scripts/python.exe",
+      "args": ["C:/The_Hive/3d/src/mcp_server/server.py"]
+    }
+  }
+}

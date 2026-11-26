@@ -25,6 +25,7 @@ from .state_machine import (
     N4P_PRINTER_ID,
     N4P_SHUTDOWN_GRACE_S,
     PLUG_OFF,
+    PLUG_ON,
     UNAVAILABLE_STATES,
     DecisionOutcome,
     PrinterEvent,
@@ -204,15 +205,18 @@ class HaosBridge:
         except HaosBridgeError as exc:
             return report(PowerOffOutcome.DENY, None, f"plug state unreadable: {exc}")
         steps.append("check_plug_state")
-        telemetry = self._telemetry(adapter)
+        normalized = (plug or "").strip().lower()
+        if normalized == PLUG_OFF:
+            return report(PowerOffOutcome.NO_OP, None, "smart plug already off")
+        if normalized != PLUG_ON:
+            unknown = normalized in UNAVAILABLE_STATES
+            return report(PowerOffOutcome.DENY, None,
+                          "smart plug state unavailable or unknown" if unknown else "smart plug state unrecognized")
+        if emergency:
+            outcome, reason = self._emergency_cut(entity, emergency_fault_confirmed, dry_run, steps)
+            return report(outcome, None, reason)
+        telemetry = replace(self._telemetry(adapter), plug_state=plug)
         steps.append("fetch_telemetry")
-        confirmed = emergency_fault_confirmed
-        if emergency and not confirmed:
-            try:
-                confirmed = self._smoke_detected()
-            except HaosBridgeError:
-                confirmed = False
-        telemetry = replace(telemetry, plug_state=plug, emergency_fault_confirmed=confirmed)
         now = self._clock()
         decision = evaluate_transition(caps, telemetry, event, now)
         state = classify_state(telemetry, now)
@@ -220,9 +224,8 @@ class HaosBridge:
             return report(PowerOffOutcome.NO_OP, state, decision.reason)
         if not decision.allowed:
             return report(PowerOffOutcome.DENY, state, decision.reason)
-        if not emergency:
-            steps.append("cold_check")
-        graceful = not emergency and caps.supports_graceful_shutdown
+        steps.append("cold_check")
+        graceful = caps.supports_graceful_shutdown
         plan = ["moonraker_machine_shutdown", "wait_until_unreachable",
                 f"sync_grace_{N4P_SHUTDOWN_GRACE_S:g}s"] if graceful else []
         plan.append("haos_switch_turn_off")
@@ -239,6 +242,29 @@ class HaosBridge:
             return report(PowerOffOutcome.FAILED, state, f"plug turn_off failed: {exc}")
         steps.append("haos_switch_turn_off")
         return report(PowerOffOutcome.EXECUTED, state, decision.reason)
+
+    def _emergency_cut(
+        self, entity: str, fault_confirmed: bool, dry_run: bool, steps: list[str],
+    ) -> tuple[PowerOffOutcome, str]:
+        """Plug-ON emergency path: confirm via flag or smoke sensor, then cut without any printer call."""
+        confirmed = fault_confirmed
+        if not confirmed:
+            try:
+                confirmed = self._smoke_detected()
+            except HaosBridgeError:
+                confirmed = False
+        if not confirmed:
+            return PowerOffOutcome.DENY, "emergency fault not confirmed"
+        steps.append("confirm_emergency_fault")
+        if dry_run:
+            steps.append("DRY_RUN:haos_switch_turn_off")
+            return PowerOffOutcome.DRY_RUN, f"dry_run plan for {PrinterEvent.EMERGENCY_POWER_CUT.value}"
+        try:
+            self.turn_off_plug(entity)
+        except HaosBridgeError as exc:
+            return PowerOffOutcome.FAILED, f"plug turn_off failed: {exc}"
+        steps.append("haos_switch_turn_off")
+        return PowerOffOutcome.EXECUTED, "confirmed emergency fault"
 
     def _graceful_shutdown(
         self, adapter: PrinterAdapter, steps: list[str], timeout_s: float, poll_s: float,
