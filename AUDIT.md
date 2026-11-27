@@ -165,6 +165,16 @@ A standing instruction from the user: A message with no tool call in it ends you
   - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
   - Rubric score: 1.00. Verdict: PASS.
   - Findings: none.
+- Audit Requirement: Document 3d OrcaSlicer Elegoo Neptune 4 Pro Header Post-Processor (scripts/orca_elegoo_header.py) End-State Audit (Nov 27 2026).
+  - Task ID: 4cac7fe1-ec0a-48e8-be09-fda8822d221d/task-1634 (Exit Code 0).
+  - Order: C:/The_Hive/3d/.scratchpad/l1_orders.txt.
+  - Files: C:/The_Hive/3d/scripts/orca_elegoo_header.py (234 lines, pure ASCII, AST valid).
+  - Files: C:/The_Hive/3d/tests/test_orca_elegoo_header.py (309 lines, pure ASCII, AST valid).
+  - ast_checker: score 1.0000, verdict PASS across both files (0 non-ASCII, 0 CR, under 500 lines, 0 escape hatches).
+  - Tests: C:/The_Hive/3d/.venv/Scripts/pytest.exe C:/The_Hive/3d/tests -q -> 523 passed, 1 skipped, 0 failed in 17.44s (SC-01..SC-04 PASS, including 19 new subprocess CLI tests covering ColPic line-1 promotion, Cura compatibility header injection, idempotency, CRLF/missing/malformed metadata, spaces in paths, and atomic temp-file rollback).
+  - Rubric: C1 1.00, C2 1.00, C3 1.00, C4 1.00, C5 1.00.
+  - Rubric score: 1.00. Verdict: PASS.
+  - Findings: none.
 </requirements>
 <constraints>NO_CHATTER</constraints>
 -->
