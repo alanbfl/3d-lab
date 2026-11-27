@@ -16,9 +16,11 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
-_SRC = Path(__file__).resolve().parents[1] / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
+_ROOT = Path(__file__).resolve().parents[1]
+_SRC = _ROOT / "src"
+for _path in (_ROOT, _SRC):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 from firmware_ops import (
     PROFILE_N4P_STOCK,
@@ -157,6 +159,8 @@ class CliContext:
 def _jsonable(value: Any) -> Any:
     if isinstance(value, Enum):
         return value.value
+    if isinstance(value, Path):
+        return str(value)
     if is_dataclass(value) and not isinstance(value, type):
         return _jsonable(asdict(value))
     if isinstance(value, dict):
@@ -241,6 +245,70 @@ def cmd_haos_check(args: argparse.Namespace, ctx: CliContext) -> dict:
         for entity, state in states.items()}}
 
 
+def _clearance_gauge_parts() -> tuple[Any, ...]:
+    from cad.clearance_gauge import build_calibration_set
+
+    return build_calibration_set()
+
+
+CAD_PARTS: dict[str, Callable[[], tuple[Any, ...]]] = {"clearance_gauge": _clearance_gauge_parts}
+
+
+def cmd_export_cad(args: argparse.Namespace, ctx: CliContext) -> dict:
+    from cad_engine import ExportOutcome, export_part, validate_part
+
+    bounds = CENTAURI_CARBON_BOUNDS if args.printer == CC_PRINTER_ID else NEPTUNE4PRO_BOUNDS
+    parts = CAD_PARTS[args.part]()
+    data_dir = Path(ctx.config.data_dir)
+    if not args.execute:
+        checks = [
+            {
+                "part_name": part.name,
+                "export_name": f"{part.name}_{args.printer}",
+                "validation": validate_part(
+                    part.shape, bounds,
+                    declared_walls_mm=part.declared_walls_mm,
+                    declared_clearances_mm=part.declared_clearances_mm,
+                ),
+            }
+            for part in parts
+        ]
+        denied = any(not item["validation"].ok for item in checks)
+        return {
+            "command": "export-cad",
+            "part": args.part,
+            "printer": args.printer,
+            "execute": False,
+            "outcome": "DENY" if denied else "DRY_RUN",
+            "exports_dir": str(data_dir / "exports"),
+            "parts": checks,
+        }
+    reports = [
+        export_part(
+            part.shape, f"{part.name}_{args.printer}", data_dir, bounds=bounds,
+            spec_metadata=part.spec_metadata,
+            declared_walls_mm=part.declared_walls_mm,
+            declared_clearances_mm=part.declared_clearances_mm,
+            overwrite=args.overwrite,
+        )
+        for part in parts
+    ]
+    if any(r.outcome == ExportOutcome.DENY for r in reports):
+        outcome = "DENY"
+    elif all(r.outcome == ExportOutcome.NO_OP_IDENTICAL for r in reports):
+        outcome = "NO_OP_IDENTICAL"
+    else:
+        outcome = "EXPORTED"
+    return {
+        "command": "export-cad",
+        "part": args.part,
+        "printer": args.printer,
+        "execute": True,
+        "outcome": outcome,
+        "reports": reports,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lab3d", description="Workstation-First 3D lab operations CLI.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -278,6 +346,11 @@ def build_parser() -> argparse.ArgumentParser:
     power.add_argument("--execute", action="store_true")
     haos = add("haos-check", cmd_haos_check, "read-only HAOS entity check")
     haos.add_argument("--entity", default=None)
+    export_cad = add("export-cad", cmd_export_cad, "validate and export CAD parts (.step/.3mf; dry-run unless --execute)")
+    export_cad.add_argument("part", choices=tuple(CAD_PARTS))
+    export_cad.add_argument("--printer", choices=PRINTERS, default=N4P_PRINTER_ID)
+    export_cad.add_argument("--overwrite", action="store_true")
+    export_cad.add_argument("--execute", action="store_true")
     return parser
 
 
