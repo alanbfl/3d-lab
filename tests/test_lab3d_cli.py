@@ -36,6 +36,7 @@ FAKE_TOKEN = "fake-haos-token-synthetic-0000"
 
 def _load(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
@@ -237,7 +238,8 @@ def test_sc01_ledger_round_trip_wal_and_closed_handles(tmp_path) -> None:
     assert ledger.list_audits("neptune4pro")[0] == {**ledger.list_audits()[0], "id": audit_id}
     ledger.record_backup("neptune4pro", "printer.cfg", "a" * 64, "x.bak", 10)
     ledger.record_backup("neptune4pro", "printer.cfg", "b" * 64, "y.bak", 11)
-    assert ledger.latest_backup("neptune4pro", "printer.cfg")["sha256"] == "b" * 64
+    latest = ledger.latest_backup("neptune4pro", "printer.cfg")
+    assert latest is not None and latest["sha256"] == "b" * 64
     assert ledger.latest_backup("neptune4pro", "absent.cfg") is None and len(ledger.list_backups()) == 2
     spool = ledger.upsert_spool("PLA-001", "PLA", "Generic", "black", 1000.0, dry_temp_c=50.0)
     assert spool["remaining_grams"] == 1000.0
@@ -282,8 +284,85 @@ def test_sc04_ledger_rejects_escape_and_invalid_input(tmp_path) -> None:
     for call in bad_calls:
         with pytest.raises(LedgerError):
             call()
-    assert ledger.get_spool("ABS-2")["remaining_grams"] == 100.0
+    abs2 = ledger.get_spool("ABS-2")
+    assert abs2 is not None and abs2["remaining_grams"] == 100.0
     assert ledger.list_calibrations() == [] and ledger.list_audits() == []
+
+
+@pytest.mark.parametrize("printer", ["neptune4pro", "centauri_carbon"])
+def test_sc02_cli_export_cad_defaults_to_dry_run_and_writes_nothing(tmp_path, printer) -> None:
+    rig = Rig(tmp_path)
+    code, payload, _ = rig.run("export-cad", "clearance_gauge", "--printer", printer)
+    assert code == 0 and payload["outcome"] == "DRY_RUN" and payload["execute"] is False
+    assert [p["part_name"] for p in payload["parts"]] == ["clearance_gauge", "clearance_test_peg"]
+    assert [p["export_name"] for p in payload["parts"]] == [f"clearance_gauge_{printer}",
+                                                            f"clearance_test_peg_{printer}"]
+    assert all(p["validation"]["ok"] for p in payload["parts"])
+    assert not (tmp_path / "data" / "exports").exists() and rig.posts() == []
+
+
+def test_sc01_cli_export_cad_execute_then_sc02_identical_noop(tmp_path) -> None:
+    rig = Rig(tmp_path)
+    first_code, first, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    assert first_code == 0 and first["outcome"] == "EXPORTED"
+    for report in first["reports"]:
+        assert Path(report["step_path"]).is_file() and Path(report["threemf_path"]).is_file()
+        assert Path(report["manifest_path"]).is_file()
+        assert Path(report["step_path"]).parent == tmp_path / "data" / "exports"
+    second_code, second, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    assert second_code == 0 and second["outcome"] == "NO_OP_IDENTICAL"
+    assert rig.posts() == []
+
+
+def test_sc03_cli_export_cad_printers_coexist_without_conflict(tmp_path) -> None:
+    rig = Rig(tmp_path)
+    n4p_code, n4p, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    cc_code, cc, _ = rig.run("export-cad", "clearance_gauge", "--printer", "centauri_carbon", "--execute")
+    assert (n4p_code, n4p["outcome"], cc_code, cc["outcome"]) == (0, "EXPORTED", 0, "EXPORTED")
+    names = sorted(p.name for p in (tmp_path / "data" / "exports").glob("*.3mf"))
+    assert names == ["clearance_gauge_centauri_carbon.3mf", "clearance_gauge_neptune4pro.3mf",
+                     "clearance_test_peg_centauri_carbon.3mf", "clearance_test_peg_neptune4pro.3mf"]
+    manifest = tmp_path / "data" / "exports" / "clearance_gauge_neptune4pro.manifest.json"
+    assert json.loads(manifest.read_text(encoding="ascii"))["printer_id"] == "neptune4pro"
+
+
+def test_sc03_cli_export_cad_conflict_denied_then_overwrite_recovers(tmp_path) -> None:
+    rig = Rig(tmp_path)
+    assert rig.run("export-cad", "clearance_gauge", "--execute")[0] == 0
+    manifest = tmp_path / "data" / "exports" / "clearance_gauge_neptune4pro.manifest.json"
+    manifest.write_text('{"spec_sha256": "stale"}\n', encoding="ascii")
+    denied_code, denied, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    assert denied_code == 2 and denied["outcome"] == "DENY"
+    ok_code, ok_payload, _ = rig.run("export-cad", "clearance_gauge", "--execute", "--overwrite")
+    assert ok_code == 0 and ok_payload["outcome"] == "EXPORTED"
+
+
+def test_sc04_cli_export_cad_partial_failure_denies_then_retry_recovers(tmp_path) -> None:
+    rig = Rig(tmp_path)
+    exports = tmp_path / "data" / "exports"
+    exports.mkdir(parents=True)
+    blocker = exports / "clearance_test_peg_neptune4pro.step"
+    blocker.write_bytes(b"foreign")
+    code, payload, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    outcomes = {r["part_name"]: (r["outcome"], r["reason"]) for r in payload["reports"]}
+    assert code == 2 and payload["outcome"] == "DENY"
+    assert outcomes == {"clearance_gauge_neptune4pro": ("EXPORTED", "EXPORTED"),
+                        "clearance_test_peg_neptune4pro": ("DENY", "EXPORT_CONFLICT_EXISTING_FILES")}
+    assert blocker.read_bytes() == b"foreign"
+    blocker.unlink()
+    retry_code, retry, _ = rig.run("export-cad", "clearance_gauge", "--execute")
+    retried = {r["part_name"]: r["outcome"] for r in retry["reports"]}
+    assert retry_code == 0 and retry["outcome"] == "EXPORTED"
+    assert retried == {"clearance_gauge_neptune4pro": "NO_OP_IDENTICAL", "clearance_test_peg_neptune4pro": "EXPORTED"}
+
+
+@pytest.mark.parametrize("argv", [["nonexistent_part"], ["clearance_gauge", "--out-dir", "elsewhere"]])
+def test_sc04_cli_export_cad_rejects_unknown_part_and_out_dir(tmp_path, argv) -> None:
+    rig = Rig(tmp_path)
+    with pytest.raises(SystemExit) as exc_info:
+        rig.run("export-cad", *argv, "--execute")
+    assert exc_info.value.code == 2 and not (tmp_path / "data" / "exports").exists()
+    assert not (tmp_path / "elsewhere").exists()
 
 
 @pytest.mark.skipif(os.environ.get("LAB3D_RUN_LIVE_TESTS") != "1", reason="live probe requires LAB3D_RUN_LIVE_TESTS=1")
